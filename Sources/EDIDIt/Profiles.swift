@@ -34,22 +34,9 @@ final class ProfileStore {
             profiles = [:]
             return
         }
-        let data = try! Data(contentsOf: file)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        struct VersionProbe: Decodable { let version: Int? }
-        if try! decoder.decode(VersionProbe.self, from: data).version == 2 {
-            profiles = try! decoder.decode(StoreFile.self, from: data).profiles
-        } else {
-            // Version 1 kept one layout per monitor combination. Each becomes a profile
-            // with one layout called "Default".
-            let old = try! decoder.decode([String: Layout].self, from: data)
-            profiles = old.mapValues { layout in
-                let saved = SavedLayout(id: UUID(), name: "Default", layout: layout)
-                return Profile(name: Self.defaultName(for: layout), layouts: [saved], activeLayoutID: saved.id)
-            }
-            write()
-        }
+        profiles = try! decoder.decode(StoreFile.self, from: Data(contentsOf: file)).profiles
     }
 
     /// Profiles sorted by name, with their keys.
